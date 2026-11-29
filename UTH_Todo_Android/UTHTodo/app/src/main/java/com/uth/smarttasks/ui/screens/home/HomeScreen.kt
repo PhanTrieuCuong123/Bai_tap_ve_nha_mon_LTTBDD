@@ -1,6 +1,7 @@
 package com.uth.smarttasks.ui.screens.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.uth.smarttasks.ui.components.LoadStateBanner
 import com.uth.smarttasks.ui.components.TaskCard
 import com.uth.smarttasks.ui.theme.*
 
@@ -30,6 +32,8 @@ fun HomeScreen(
     padding: PaddingValues,
     onOpenTask: (String) -> Unit,
     onSeeAll: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenNotifications: () -> Unit,
     viewModel: HomeViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -49,7 +53,8 @@ fun HomeScreen(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(BlueSoft),
+                        .background(BlueSoft)
+                        .clickable { onOpenProfile() },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -61,22 +66,22 @@ fun HomeScreen(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(state.dateLabel, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-                    Text(
-                        "Chào ${state.displayName}!",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    Text("Chào ${state.displayName}!", style = MaterialTheme.typography.titleLarge)
                 }
                 Box(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(SurfaceWhite),
+                        .background(SurfaceWhite)
+                        .clickable { onOpenNotifications() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Filled.Notifications, contentDescription = "Thông báo", tint = TextSecondary)
                 }
             }
         }
+
+        item { LoadStateBanner(state = state.loadState, onRetry = viewModel::retry) }
 
         item {
             Surface(
@@ -101,7 +106,7 @@ fun HomeScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             if (progress >= 1f && state.totalCount > 0) "Tuyệt vời! Bạn đã hoàn thành hết."
-                            else "Đã hơn nửa chặng, cố lên!",
+                            else state.motivation,
                             color = Color.White.copy(alpha = 0.85f),
                             style = MaterialTheme.typography.bodyMedium
                         )

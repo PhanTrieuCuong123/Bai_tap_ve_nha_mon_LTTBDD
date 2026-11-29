@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "159955818050-ang3cfrb7t6e84l06fvvlrko8f2d3fff.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.uth.smarttasks",
+            "certificate_hash": "9fc8edb2dac8aa23a7632743ff8ce93fa6374fd0"
+          }
+        },
+        {
           "client_id": "159955818050-uv56aa8hjenu6ievrsjnfhmio4anm1eh.apps.googleusercontent.com",
           "client_type": 3
         }

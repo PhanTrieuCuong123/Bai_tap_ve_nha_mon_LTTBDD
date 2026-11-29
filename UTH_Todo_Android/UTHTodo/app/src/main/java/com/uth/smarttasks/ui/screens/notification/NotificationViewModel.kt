@@ -6,36 +6,58 @@ import com.uth.smarttasks.data.model.AppNotification
 import com.uth.smarttasks.data.model.NotificationType
 import com.uth.smarttasks.data.model.Task
 import com.uth.smarttasks.data.repository.TaskRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /**
- * Thông báo được SINH RA từ chính danh sách công việc (TaskRepository),
- * không phải dữ liệu tĩnh — nên khi bạn thêm / tick xong / xoá việc ở
- * màn Trang chủ hay Danh sách, màn Thông báo tự cập nhật theo.
+ * Danh sách thông báo được tạo trong ViewModel (từ công việc, nếu không có thì dùng mẫu).
+ * Sau 10 giây danh sách về rỗng -> màn hình hiển thị emptyView (theo slide Thực hành 1).
  */
 class NotificationViewModel : ViewModel() {
 
     private val readIds = MutableStateFlow<Set<String>>(emptySet())
+    private val expired = MutableStateFlow(false)
+
+    init {
+        viewModelScope.launch {
+            delay(10_000)
+            expired.value = true
+        }
+    }
 
     val notifications: StateFlow<List<AppNotification>> = combine(
-        TaskRepository.tasks, readIds
-    ) { tasks, read ->
-        buildNotifications(tasks).map { it.copy(read = it.id in read) }
+        TaskRepository.tasks, readIds, expired
+    ) { tasks, read, isExpired ->
+        if (isExpired) emptyList()
+        else buildNotifications(tasks).ifEmpty { demoNotifications() }
+            .map { it.copy(read = it.id in read) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun markAllRead() {
         val all = notifications.value.map { it.id }.toSet()
         readIds.update { it + all }
     }
+
+    private fun demoNotifications() = listOf(
+        AppNotification(id = "demo_upcoming", type = NotificationType.UPCOMING, title = "Sắp đến hạn",
+            message = "Ôn chương 3 – Cấu trúc dữ liệu lúc 14:00.", timeLabel = "13:45"),
+        AppNotification(id = "demo_overdue", type = NotificationType.OVERDUE, title = "Đã quá hạn",
+            message = "Bài đọc tham khảo môn Mạng máy tính chưa xong.", timeLabel = "10:10"),
+        AppNotification(id = "demo_done", type = NotificationType.DONE, title = "Làm tốt lắm!",
+            message = "Bạn đã xong 2 việc trong sáng nay.", timeLabel = "11:30"),
+        AppNotification(id = "demo_remind", type = NotificationType.REMINDER, title = "Nhắc việc",
+            message = "Họp nhóm đồ án trong tuần này.", timeLabel = "Hôm qua")
+    )
 
     private fun buildNotifications(tasks: List<Task>): List<AppNotification> {
         val now = LocalDateTime.now()
@@ -85,7 +107,6 @@ class NotificationViewModel : ViewModel() {
                 timeLabel = "Hôm nay"
             )
         }
-
         return result
     }
 

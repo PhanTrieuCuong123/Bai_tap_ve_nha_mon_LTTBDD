@@ -11,17 +11,20 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.uth.smarttasks.data.model.SubTask
 import com.uth.smarttasks.ui.components.CategoryChip
 import com.uth.smarttasks.ui.theme.*
 import java.time.format.DateTimeFormatter
@@ -36,6 +39,8 @@ fun DetailScreen(
     val task by viewModel.task.collectAsState()
     var newSubtask by remember { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showEditTask by remember { mutableStateOf(false) }
+    var editingSub by remember { mutableStateOf<SubTask?>(null) }
 
     Scaffold(
         topBar = {
@@ -44,6 +49,13 @@ fun DetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Filled.ArrowBack, contentDescription = "Quay lại")
+                    }
+                },
+                actions = {
+                    if (task != null) {
+                        TextButton(onClick = { showEditTask = true }) {
+                            Text("Sửa", color = BluePrimary, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             )
@@ -86,7 +98,7 @@ fun DetailScreen(
                             icon = Icons.Filled.CalendarMonth,
                             label = "Hạn chót",
                             value = current.date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ", " +
-                                current.time.format(DateTimeFormatter.ofPattern("HH:mm"))
+                                    current.time.format(DateTimeFormatter.ofPattern("HH:mm"))
                         )
                         Spacer(Modifier.height(10.dp))
                         InfoRow(
@@ -134,23 +146,33 @@ fun DetailScreen(
 
             items(current.subtasks, key = { it.id }) { sub ->
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { viewModel.toggleSubtask(sub.id) },
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (sub.done) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
-                        contentDescription = null,
-                        tint = if (sub.done) SuccessGreen else Color(0xFFC7CBDA)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        sub.title,
-                        textDecoration = if (sub.done) TextDecoration.LineThrough else null,
-                        color = if (sub.done) TextSecondary else TextPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { viewModel.toggleSubtask(sub.id) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (sub.done) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+                            contentDescription = null,
+                            tint = if (sub.done) SuccessGreen else Color(0xFFC7CBDA)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            sub.title,
+                            textDecoration = if (sub.done) TextDecoration.LineThrough else null,
+                            color = if (sub.done) TextSecondary else TextPrimary
+                        )
+                    }
+                    IconButton(onClick = { editingSub = sub }) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Sửa việc nhỏ", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = { viewModel.deleteSubtask(sub.id) }) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Xoá việc nhỏ", tint = WarnRed, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
 
@@ -220,7 +242,65 @@ fun DetailScreen(
                 }
             )
         }
+
+        if (showEditTask) {
+            EditTextDialog(
+                heading = "Sửa công việc",
+                labels = listOf("Tên công việc", "Ghi chú"),
+                initial = listOf(current.title, current.note),
+                onDismiss = { showEditTask = false },
+                onSave = { values ->
+                    viewModel.editTask(values[0], values[1])
+                    showEditTask = false
+                }
+            )
+        }
+
+        editingSub?.let { sub ->
+            EditTextDialog(
+                heading = "Sửa việc nhỏ",
+                labels = listOf("Tên việc nhỏ"),
+                initial = listOf(sub.title),
+                onDismiss = { editingSub = null },
+                onSave = { values ->
+                    viewModel.editSubtask(sub.id, values[0])
+                    editingSub = null
+                }
+            )
+        }
     }
+}
+
+@Composable
+private fun EditTextDialog(
+    heading: String,
+    labels: List<String>,
+    initial: List<String>,
+    onDismiss: () -> Unit,
+    onSave: (List<String>) -> Unit
+) {
+    val values = remember { mutableStateListOf(*initial.toTypedArray()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(heading) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                labels.forEachIndexed { i, label ->
+                    OutlinedTextField(
+                        value = values[i],
+                        onValueChange = { values[i] = it },
+                        label = { Text(label) },
+                        singleLine = i == 0,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(values.toList()) }) { Text("Lưu", color = BluePrimary) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Huỷ") } }
+    )
 }
 
 @Composable

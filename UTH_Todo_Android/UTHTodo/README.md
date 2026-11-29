@@ -1,68 +1,63 @@
-# UTH Todo
+# UTH SmartTasks (UTH Todo)
+Link GitHub: https://github.com/PhanTrieuCuong123/Bai_tap_ve_nha_mon_LTTBDD/tree/main/UTH_Todo_Android
 
-Project Android (Kotlin + Jetpack Compose, kiến trúc **MVVM**), hiện thực đầy đủ các flow trong slide bài tập về nhà:
+Ứng dụng quản lý công việc cho Android, viết bằng **Kotlin + Jetpack Compose**, theo kiến trúc **MVVM**. Dự án thực hiện các bài tập về nhà và thực hành môn Lập trình thiết bị di động (Firebase, MVVM, gọi API, bất đồng bộ).
 
-- **BT 01** – Firebase Authentication: màn Đăng nhập (Email/Password + Google Sign-In + "Dùng thử không cần tài khoản"), báo lỗi khi đăng nhập sai, báo thành công + vào Trang chủ khi đăng nhập đúng, vào Hồ sơ cá nhân từ Trang chủ.
-- **BT 02** – Tích hợp các dịch vụ Firebase: `Authentication` (đã dùng), cấu trúc sẵn sàng để gắn thêm `Cloud Messaging`, `Storage`, `Remote Config`...
-- **Tuần 04** – Flow Trang chủ, Danh sách, Chi tiết (xem/sửa/xoá/thêm việc nhỏ) đều có UI + "API" (ở đây là repository dùng chung đóng vai trò mock API, dễ dàng thay bằng Firestore/REST thật).
-- **Thực hành MVVM** – Màn Thông báo (`NotificationViewModel`) tự sinh thông báo (sắp đến hạn / quá hạn / làm tốt lắm / nhắc việc) từ danh sách công việc, có `emptyView` khi không có thông báo nào.
-- **Màn thêm mới theo MVVM** – `AddTaskScreen` + `AddTaskViewModel`, giao tiếp qua `TaskRepository` (đóng vai trò API).
+Toàn bộ app là **một ứng dụng duy nhất**: một `NavHost` (`MainActivity.kt`) và hai nguồn dữ liệu dùng chung là `TaskRepository` và `AuthRepository`, nên thay đổi ở màn này sẽ cập nhật ngay ở các màn khác.
 
-**Quan trọng:** đây là **MỘT ứng dụng Android duy nhất** – tất cả các màn hình nằm trong cùng 1 `NavHost` (xem `MainActivity.kt`) và dùng chung 2 "nguồn dữ liệu" (singleton):
-- `data/repository/TaskRepository.kt` – danh sách công việc (dùng chung cho Trang chủ / Danh sách / Chi tiết / Thêm mới / Thông báo).
-- `data/repository/AuthRepository.kt` – trạng thái đăng nhập Firebase (dùng chung cho Đăng nhập / Hồ sơ).
+## Tính năng
 
-Vì vậy khi bạn thêm/sửa/tick xong một việc ở màn này, các màn khác tự cập nhật ngay (giống cách Prototype trong slide chia sẻ dữ liệu giữa các màn).
+| Bài | Nội dung | Vị trí trong code |
+|---|---|---|
+| BT về nhà 01 | Firebase Authentication: Email/Password, Google, dùng thử không cần tài khoản. Báo lỗi khi đăng nhập sai, báo thành công và vào Trang chủ khi đúng, vào Hồ sơ từ Trang chủ | `ui/screens/login`, `ui/screens/profile`, `data/repository/AuthRepository.kt` |
+| BT về nhà 02 | Tích hợp Firebase: Authentication, Firestore, Storage, Cloud Messaging, Remote Config, Analytics, Crashlytics | `data/firebase/FirebaseServices.kt` |
+| Tuần 04: Trang chủ | Thống kê tiến độ, nhóm Học tập / Cuộc sống, danh sách việc hôm nay (UI + API) | `ui/screens/home` |
+| Tuần 04: Danh sách | Tìm kiếm, lọc theo nhóm, tách "Cần làm" và "Đã xong" (UI + API) | `ui/screens/list` |
+| Tuần 04: Chi tiết | Xem, sửa, xóa việc, đánh dấu hoàn thành, quản lý việc nhỏ (UI + API) | `ui/screens/detail` |
+| Tuần 04: Thêm mới | Thêm việc theo MVVM, giao tiếp API qua `TaskRepository` | `ui/screens/add` |
+| Thực hành 1: MVVM | Màn Thông báo: ViewModel tạo danh sách, sau 10 giây danh sách rỗng thì hiện `emptyView` | `ui/screens/notification` |
+
+## Công nghệ
+
+- **Giao diện:** Jetpack Compose, Material 3, Navigation Compose, Coil
+- **Kiến trúc:** MVVM, `ViewModel`, `StateFlow`
+- **Bất đồng bộ:** Kotlin Coroutines, Flow
+- **Mạng:** OkHttp (REST API)
+- **Firebase:** Auth, Firestore, Storage, Cloud Messaging, Remote Config, Analytics, Crashlytics
+- **Cấu hình:** `minSdk 26`, `targetSdk 34`, Java 17
 
 ## Cấu trúc thư mục
 
 ```
 app/src/main/java/com/uth/smarttasks/
+ ├─ MainActivity.kt                 # NavHost duy nhất của app
+ ├─ UthApp.kt                       # Application: khởi tạo Firebase
  ├─ data/
- │   ├─ model/Task.kt                # Task, SubTask, Category, Priority, AppNotification
- │   └─ repository/
- │       ├─ TaskRepository.kt        # "API mock" dùng chung – nguồn sự thật duy nhất
- │       └─ AuthRepository.kt        # Bọc FirebaseAuth
- ├─ ui/
- │   ├─ theme/                       # Color, Theme, Typography
- │   ├─ navigation/Routes.kt         # Khai báo route
- │   ├─ components/                  # MainScaffold (bottom nav), TaskCard, CategoryChip
- │   └─ screens/
- │       ├─ login/        LoginScreen + AuthViewModel
- │       ├─ home/         HomeScreen + HomeViewModel
- │       ├─ list/         ListScreen + ListViewModel
- │       ├─ detail/       DetailScreen + DetailViewModel
- │       ├─ add/          AddTaskScreen + AddTaskViewModel
- │       ├─ notification/ NotificationScreen + NotificationViewModel
- │       └─ profile/      ProfileScreen + ProfileViewModel
- └─ MainActivity.kt                  # 1 NavHost duy nhất gắn kết toàn bộ app
+ │   ├─ model/Task.kt               # Task, SubTask, Category, Priority, AppNotification
+ │   ├─ remote/MockApi.kt           # Gọi REST API (GET / POST / PATCH / DELETE)
+ │   ├─ repository/                 # TaskRepository, AuthRepository
+ │   └─ firebase/                   # FirebaseServices, UthMessagingService
+ └─ ui/
+     ├─ theme/                      # Color, Theme
+     ├─ navigation/Routes.kt        # Khai báo route
+     ├─ components/                 # MainScaffold, TaskCard, LoadStateBanner, ...
+     └─ screens/                    # login, home, list, detail, add, notification, profile
 ```
 
-## Cách chạy project
+## Bất đồng bộ và đồng thời (Concurrency)
 
-### 1. Mở project
-Mở thư mục này bằng **Android Studio** (Koala/Jellyfish trở lên) → để Android Studio tự đồng bộ Gradle (nếu thiếu `gradlew`, Android Studio sẽ tự tạo khi bạn bấm "Sync Now" / "Try Again").
+- **Coroutines và dispatcher:** các lệnh gọi mạng trong `MockApi` chạy bằng `withContext(Dispatchers.IO)`, không chặn luồng giao diện.
+- **Scope riêng cho Repository:** `TaskRepository` dùng `CoroutineScope(SupervisorJob() + Dispatchers.IO)`, một tác vụ nền lỗi không làm hỏng tác vụ khác.
+- **Luồng dữ liệu phản ứng:** danh sách việc và trạng thái tải (`Loading / Success / Error`) là `StateFlow`, màn hình tự vẽ lại khi dữ liệu đổi.
+- **Optimistic update:** thêm, sửa, xóa việc được cập nhật local ngay, sau đó gửi API và đồng bộ Firestore ở nền.
+- **An toàn khi nhiều luồng:** tập `dirty` (`ConcurrentHashMap.newKeySet()`) đánh dấu việc đã sửa local, để kết quả `GET` đến muộn không ghi đè thay đổi của người dùng.
+- **Kết hợp nhiều luồng:** `NotificationViewModel` dùng `combine(...)` cùng `delay(10_000)` trong `viewModelScope` để chuyển sang trạng thái rỗng sau 10 giây.
+- **Suspend cho Google Play Services:** dùng `kotlinx-coroutines-play-services` (`.await()`) cho Auth và Storage.
 
-### 2. Tạo project Firebase và bật Authentication
-1. Vào [Firebase Console](https://console.firebase.google.com) → **Add project**.
-2. Add app → chọn **Android**, package name: `com.uth.smarttasks`.
-3. Tải file **`google-services.json`** → **ghi đè** file placeholder đang có sẵn tại `app/google-services.json`.
-4. Vào **Authentication → Sign-in method** → bật:
-   - **Email/Password**
-   - **Google** (Firebase sẽ tự tạo OAuth Client).
-5. Sau khi bật Google, vào **Project settings → Your apps**, copy **Web client ID** (loại "Web application" / client type 3).
-6. Dán Web client ID đó vào `app/src/main/res/values/strings.xml`, thay cho giá trị `REPLACE_WITH_YOUR_FIREBASE_WEB_CLIENT_ID` ở key `default_web_client_id`.
-7. (Nếu test trên máy thật/release) nhớ thêm **SHA-1** của máy bạn vào Firebase Console → Project settings → Your apps → Add fingerprint, để Google Sign-In hoạt động.
+## Chạy project
 
-### 3. Build & chạy
-Chạy app trên emulator/thiết bị có Google Play Services. Flow test gợi ý:
-1. Màn **Đăng nhập**: thử đăng nhập sai → thấy Snackbar báo lỗi; đăng ký tài khoản mới hoặc "Tiếp tục với Google" → thấy Snackbar báo thành công và tự chuyển sang **Trang chủ**.
-2. Từ Trang chủ bấm vào avatar/Thông báo hoặc tab **Cài đặt** → xem **Hồ sơ cá nhân**.
-3. Bấm nút **+** → **Thêm mới** một việc → Lưu → quay lại Trang chủ/Danh sách thấy việc mới xuất hiện ngay.
-4. Bấm vào 1 việc ở Trang chủ/Danh sách → vào **Chi tiết**, tick việc nhỏ, đánh dấu hoàn thành, hoặc xoá việc.
-5. Qua tab **Thông báo** → thấy các thông báo tự sinh theo hạn chót của công việc (sắp đến hạn / quá hạn / làm tốt lắm).
-
-## Ghi chú / hướng mở rộng
-- Đăng nhập bằng **Facebook** hoặc **Số điện thoại (OTP)**: đã chừa sẵn kiến trúc ở `AuthRepository` + `AuthViewModel`, chỉ cần thêm SDK tương ứng (Facebook SDK / `PhoneAuthProvider`) và 1-2 hàm `signInWithFacebook()` / `signInWithPhone()` theo đúng pattern đang có.
-- Khi học tới Firestore/Realtime Database, chỉ cần thay nội dung bên trong `TaskRepository` (giữ nguyên chữ ký hàm `tasks`, `add`, `update`, `delete`, `setDone`...) — toàn bộ ViewModel/UI phía trên **không cần sửa gì**, đúng tinh thần MVVM.
-- Nhớ thực hiện đúng yêu cầu của thầy/cô: **push code lên GitHub** sau khi chạy được.
+1. Mở thư mục `UTHTodo` bằng Android Studio hoặc IntelliJ (có plugin Android), đặt **Gradle JDK = 17** và chờ Sync xong.
+2. Đặt file `google-services.json` của project Firebase vào `app/`, package name là `com.uth.smarttasks`.
+3. Trên Firebase Console bật: **Authentication** (Email/Password, Google, Anonymous), **Firestore**. Storage yêu cầu gói Blaze nên chức năng đổi ảnh đại diện chỉ chạy khi đã bật.
+4. Dán **Web client ID** vào `app/src/main/res/values/strings.xml` ở khóa `default_web_client_id`. Chạy trên máy thật thì thêm SHA-1 vào Firebase.
+5. Chọn thiết bị và bấm **Run**.

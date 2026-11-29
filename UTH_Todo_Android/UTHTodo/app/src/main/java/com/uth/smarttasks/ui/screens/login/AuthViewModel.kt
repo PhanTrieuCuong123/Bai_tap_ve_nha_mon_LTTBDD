@@ -1,5 +1,6 @@
 package com.uth.smarttasks.ui.screens.login
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uth.smarttasks.data.repository.AuthRepository
@@ -18,7 +19,13 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
-    val navigateToHome: Boolean = false
+    val navigateToHome: Boolean = false,
+    // đăng nhập số điện thoại
+    val showPhoneDialog: Boolean = false,
+    val phone: String = "",
+    val otp: String = "",
+    val verificationId: String? = null,
+    val phoneMessage: String? = null
 )
 
 class AuthViewModel : ViewModel() {
@@ -75,8 +82,7 @@ class AuthViewModel : ViewModel() {
         }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            val result = AuthRepository.signInWithGoogle(idToken)
-            handleResult(result)
+            handleResult(AuthRepository.signInWithGoogle(idToken))
         }
     }
 
@@ -84,6 +90,77 @@ class AuthViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = message)
     }
 
+    // ---------- Số điện thoại ----------
+    fun openPhoneDialog() {
+        _uiState.value = _uiState.value.copy(
+            showPhoneDialog = true, otp = "", verificationId = null, phoneMessage = null
+        )
+    }
+
+    fun closePhoneDialog() {
+        _uiState.value = _uiState.value.copy(showPhoneDialog = false, isLoading = false)
+    }
+
+    fun onPhoneChange(v: String) {
+        _uiState.value = _uiState.value.copy(phone = v.filter { it.isDigit() || it == '+' }, phoneMessage = null)
+    }
+
+    fun onOtpChange(v: String) {
+        _uiState.value = _uiState.value.copy(otp = v.filter { it.isDigit() }.take(6), phoneMessage = null)
+    }
+
+    fun sendOtp(activity: Activity) {
+        val phone = normalizePhone(_uiState.value.phone)
+        if (phone == null) {
+            _uiState.value = _uiState.value.copy(phoneMessage = "Số điện thoại không hợp lệ.")
+            return
+        }
+        _uiState.value = _uiState.value.copy(isLoading = true, phoneMessage = null)
+        AuthRepository.startPhoneVerification(
+            activity = activity,
+            phoneE164 = phone,
+            onSent = { id ->
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false, verificationId = id,
+                    phoneMessage = "Đã gửi mã OTP tới $phone."
+                )
+            },
+            onDone = { handleResult(AuthResult.Success) },
+            onFail = { msg ->
+                _uiState.value = _uiState.value.copy(isLoading = false, phoneMessage = msg)
+            }
+        )
+    }
+
+    fun verifyOtp() {
+        val state = _uiState.value
+        val id = state.verificationId ?: return
+        if (state.otp.length < 6) {
+            _uiState.value = state.copy(phoneMessage = "Nhập đủ 6 số của mã OTP.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, phoneMessage = null)
+            val result = AuthRepository.verifyPhoneCode(id, state.otp)
+            if (result is AuthResult.Error) {
+                _uiState.value = _uiState.value.copy(isLoading = false, phoneMessage = result.message)
+            } else {
+                handleResult(result)
+            }
+        }
+    }
+
+    private fun normalizePhone(raw: String): String? {
+        val s = raw.trim()
+        val p = when {
+            s.startsWith("+") -> s
+            s.startsWith("0") -> "+84" + s.drop(1)
+            else -> "+84$s"
+        }
+        return if (p.length in 10..16 && p.drop(1).all { it.isDigit() }) p else null
+    }
+
+    // ---------- Khách ----------
     fun continueAsGuest() {
         AuthRepository.continueAsGuest()
         _uiState.value = _uiState.value.copy(
@@ -96,6 +173,7 @@ class AuthViewModel : ViewModel() {
         _uiState.value = when (result) {
             is AuthResult.Success -> _uiState.value.copy(
                 isLoading = false,
+                showPhoneDialog = false,
                 successMessage = "Đăng nhập thành công! Chào mừng bạn quay lại.",
                 navigateToHome = true
             )

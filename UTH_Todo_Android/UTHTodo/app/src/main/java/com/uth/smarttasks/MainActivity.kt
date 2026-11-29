@@ -5,17 +5,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import androidx.navigation.NavType
+import com.uth.smarttasks.data.firebase.FirebaseServices
 import com.uth.smarttasks.data.repository.AuthRepository
 import com.uth.smarttasks.ui.components.MainScaffold
+import com.uth.smarttasks.ui.components.PermissionOnboarding
 import com.uth.smarttasks.ui.navigation.Routes
 import com.uth.smarttasks.ui.screens.add.AddTaskScreen
 import com.uth.smarttasks.ui.screens.detail.DetailScreen
@@ -31,25 +34,28 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             UthSmartTasksTheme {
-                UthApp()
+                UthTodoApp()
             }
         }
     }
 }
 
-/**
- * Toàn bộ các màn hình (Đăng nhập, Trang chủ, Danh sách, Thông báo, Hồ sơ,
- * Thêm mới, Chi tiết) được gắn chung vào MỘT NavHost => chung 1 ứng dụng
- * duy nhất, dùng chung dữ liệu từ TaskRepository / AuthRepository.
- */
 @Composable
-fun UthApp() {
+fun UthTodoApp() {
     val navController = rememberNavController()
     val currentUser by AuthRepository.currentUser.collectAsState()
     val isGuest by AuthRepository.isGuest.collectAsState()
     val isLoggedIn = currentUser != null || isGuest
 
     val startDestination = if (isLoggedIn) Routes.HOME else Routes.LOGIN
+
+    // Analytics: ghi lại mỗi lần đổi màn hình
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    LaunchedEffect(backStackEntry?.destination?.route) {
+        backStackEntry?.destination?.route?.let {
+            FirebaseServices.logEvent("screen_view", "screen_name" to it)
+        }
+    }
 
     NavHost(navController = navController, startDestination = startDestination) {
 
@@ -66,13 +72,12 @@ fun UthApp() {
                 HomeScreen(
                     padding = padding,
                     onOpenTask = { id -> navController.navigate(Routes.detail(id)) },
-                    onSeeAll = {
-                        navController.navigate(Routes.LIST) {
-                            popUpTo(Routes.HOME)
-                        }
-                    }
+                    onSeeAll = { navController.navigateToTab(Routes.LIST) },
+                    onOpenProfile = { navController.navigateToTab(Routes.PROFILE) },
+                    onOpenNotifications = { navController.navigateToTab(Routes.NOTIFICATIONS) }
                 )
             }
+            PermissionOnboarding()
         }
 
         composable(Routes.LIST) {
@@ -116,10 +121,18 @@ fun UthApp() {
         composable(
             route = Routes.DETAIL,
             arguments = listOf(navArgument("taskId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val taskId = backStackEntry.arguments?.getString("taskId").orEmpty()
+        ) { entry ->
+            val taskId = entry.arguments?.getString("taskId").orEmpty()
             DetailScreen(taskId = taskId, onBack = { navController.popBackStack() })
         }
+    }
+}
+
+private fun NavHostController.navigateToTab(route: String) {
+    navigate(route) {
+        popUpTo(Routes.HOME) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 
@@ -132,13 +145,7 @@ private fun WithBottomBar(
     MainScaffold(
         currentRoute = currentRoute,
         onTabSelected = { route ->
-            if (route != currentRoute) {
-                navController.navigate(route) {
-                    popUpTo(Routes.HOME) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            }
+            if (route != currentRoute) navController.navigateToTab(route)
         },
         onAddClick = { navController.navigate(Routes.ADD_TASK) },
         content = content

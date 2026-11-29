@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.uth.smarttasks.ui.components.LoadStateBanner
 import com.uth.smarttasks.ui.components.TaskCard
 import com.uth.smarttasks.ui.theme.Background
 import com.uth.smarttasks.ui.theme.BluePrimary
@@ -28,6 +29,7 @@ fun ListScreen(
     viewModel: ListViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+    val loadState by viewModel.loadState.collectAsState()
 
     LazyColumn(
         modifier = Modifier
@@ -46,6 +48,8 @@ fun ListScreen(
                 Text("${state.pendingCount} việc chưa xong", color = TextSecondary)
             }
         }
+
+        item { LoadStateBanner(state = loadState, onRetry = viewModel::retry) }
 
         item {
             OutlinedTextField(
@@ -95,9 +99,7 @@ fun ListScreen(
         }
 
         if (state.pending.isEmpty() && state.completed.isEmpty()) {
-            item {
-                Text("Không tìm thấy công việc nào.", color = TextSecondary)
-            }
+            item { Text("Không tìm thấy công việc nào.", color = TextSecondary) }
         }
 
         item { Spacer(Modifier.height(24.dp)) }

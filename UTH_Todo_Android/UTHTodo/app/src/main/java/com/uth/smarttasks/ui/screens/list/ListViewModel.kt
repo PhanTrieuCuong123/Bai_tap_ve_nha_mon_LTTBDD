@@ -4,11 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uth.smarttasks.data.model.Category
 import com.uth.smarttasks.data.model.Task
+import com.uth.smarttasks.data.repository.LoadState
 import com.uth.smarttasks.data.repository.TaskRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
@@ -31,12 +31,13 @@ class ListViewModel : ViewModel() {
     private val _query = MutableStateFlow("")
     private val _filter = MutableStateFlow(ListFilter.ALL)
 
+    val loadState: StateFlow<LoadState> = TaskRepository.loadState
+
     val uiState: StateFlow<ListUiState> = combine(
         TaskRepository.tasks, _query, _filter
     ) { tasks, query, filter ->
         val filtered = tasks.filter { task ->
-            val matchesQuery = query.isBlank() ||
-                task.title.contains(query, ignoreCase = true)
+            val matchesQuery = query.isBlank() || task.title.contains(query, ignoreCase = true)
             val matchesFilter = when (filter) {
                 ListFilter.ALL -> true
                 ListFilter.STUDY -> task.category == Category.STUDY
@@ -53,15 +54,15 @@ class ListViewModel : ViewModel() {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ListUiState())
 
-    fun onQueryChange(value: String) {
-        _query.value = value
-    }
+    fun onQueryChange(value: String) { _query.value = value }
 
-    fun onFilterChange(filter: ListFilter) {
-        _filter.value = filter
-    }
+    fun onFilterChange(filter: ListFilter) { _filter.value = filter }
 
     fun toggleDone(taskId: String, currentDone: Boolean) {
         TaskRepository.setDone(taskId, !currentDone)
+    }
+
+    fun retry() {
+        TaskRepository.refresh()
     }
 }

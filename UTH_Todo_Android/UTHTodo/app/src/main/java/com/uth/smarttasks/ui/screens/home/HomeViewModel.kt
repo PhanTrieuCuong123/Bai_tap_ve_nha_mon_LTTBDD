@@ -2,14 +2,15 @@ package com.uth.smarttasks.ui.screens.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.uth.smarttasks.data.firebase.FirebaseServices
 import com.uth.smarttasks.data.model.Category
 import com.uth.smarttasks.data.model.Task
 import com.uth.smarttasks.data.repository.AuthRepository
+import com.uth.smarttasks.data.repository.LoadState
 import com.uth.smarttasks.data.repository.TaskRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 
@@ -20,7 +21,9 @@ data class HomeUiState(
     val doneCount: Int = 0,
     val totalCount: Int = 0,
     val studyRemaining: Int = 0,
-    val lifeRemaining: Int = 0
+    val lifeRemaining: Int = 0,
+    val motivation: String = "",
+    val loadState: LoadState = LoadState.Loading
 )
 
 class HomeViewModel : ViewModel() {
@@ -30,16 +33,19 @@ class HomeViewModel : ViewModel() {
     val uiState: StateFlow<HomeUiState> = combine(
         TaskRepository.tasks,
         AuthRepository.currentUser,
-        AuthRepository.isGuest
-    ) { tasks, user, guest ->
+        AuthRepository.isGuest,
+        TaskRepository.loadState,
+        FirebaseServices.homeMessage
+    ) { tasks, user, guest, load, message ->
         val todayTasks = tasks.filter { it.date == today }
-        val study = todayTasks.filter { it.category == Category.STUDY && !it.done }.size
-        val life = todayTasks.filter { it.category == Category.LIFE && !it.done }.size
+        val study = todayTasks.count { it.category == Category.STUDY && !it.done }
+        val life = todayTasks.count { it.category == Category.LIFE && !it.done }
         HomeUiState(
             displayName = when {
                 guest -> "bạn"
                 else -> user?.displayName?.takeIf { it.isNotBlank() }
                     ?: user?.email?.substringBefore("@")
+                    ?: user?.phoneNumber
                     ?: "bạn"
             },
             dateLabel = today.dayOfWeekVi() + ", " + today.toVnString(),
@@ -47,12 +53,18 @@ class HomeViewModel : ViewModel() {
             doneCount = todayTasks.count { it.done },
             totalCount = todayTasks.size,
             studyRemaining = study,
-            lifeRemaining = life
+            lifeRemaining = life,
+            motivation = message,
+            loadState = load
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
 
     fun toggleDone(taskId: String, currentDone: Boolean) {
         TaskRepository.setDone(taskId, !currentDone)
+    }
+
+    fun retry() {
+        TaskRepository.refresh()
     }
 }
 

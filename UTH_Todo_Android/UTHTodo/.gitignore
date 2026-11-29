@@ -1,10 +1,38 @@
-*.iml
-.gradle
-/local.properties
-.idea/
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# Build output (chặn mọi thư mục build, kể cả app/build)
+build/
+.gradle/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# File cấu hình cục bộ (chứa đường dẫn SDK và token)
 local.properties
+
+# File nén và file cài đặt
+*.zip
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+
+# Log và file tạm
+*.log
+*.hprof
+
+# Keystore (không đẩy lên GitHub)
+*.jks
+*.keystore
