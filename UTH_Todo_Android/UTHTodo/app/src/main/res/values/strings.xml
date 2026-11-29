@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">UTH Todo</string>
+
+    <!--
+      TODO: Thay giá trị bên dưới bằng "Web client ID" (OAuth client type 3)
+      lấy trong Firebase Console > Authentication > Sign-in method > Google
+      (hoặc Google Cloud Console > Credentials). Không xoá dòng này, nếu không
+      app sẽ crash khi bấm "Tiếp tục với Google".
+    -->
+    <string name="default_web_client_id">159955818050-uv56aa8hjenu6ievrsjnfhmio4anm1eh.apps.googleusercontent.com</string>
+</resources>
